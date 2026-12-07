@@ -133,6 +133,13 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--cob)}
 .hit{fill:transparent}
 [data-drag]{cursor:grab}
 @media(prefers-reduced-motion:no-preference){.fv b{transition:color .2s}}
+#wpDlg{width:min(1100px,96vw);max-height:94vh;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);color:var(--ink)}
+#wpDlg::backdrop{background:rgba(10,13,24,.55)}
+.wph{display:flex;justify-content:space-between;align-items:center;gap:12px}.wph h2{margin:0}
+#wpNote{width:100%;font:15px Inter,sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:vertical}
+.wpv{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fff;max-height:58vh;overflow:auto}.wpv svg{display:block;width:100%;height:auto}
+#wpPrintBox{display:none}
+@media print{body.pw>*{display:none!important}body.pw>#wpPrintBox{display:block!important}#wpPrintBox svg{display:block;width:100%;height:auto;max-height:180mm}@page{margin:10mm}}
 </style>
 </head>
 <body>
@@ -160,6 +167,7 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--cob)}
 <section id="sObs"></section>
 <section id="sView"></section>
 <div class="row"><button class="btn pri" data-act="copy" id="bCopy" data-va="Copiar el resum">Copiar resumen</button><button class="btn" data-act="reset" id="bReset" data-va="Restablir">Restablecer</button></div>
+<section style="margin-top:14px"><h2 data-va="Plànol de la paret per a la botiga">Plano de la pared para la tienda</h2><p class="small" style="margin-top:0" data-va="Només la paret, els endolls i altres elements i el moble, amb totes les mesures. Ensenya-ho en la botiga perquè et diguen quins suports et valen.">Solo la pared, los enchufes y demás elementos y el mueble, con todas las medidas. Enséñalo en la tienda para que te digan qué soportes te valen.</p><div class="row"><button class="btn pri" id="bWPlan" data-va="Exportar el plànol de la paret">Exportar plano de la pared</button></div></section>
 <section style="margin-top:14px"><h2 data-va="Exportar i importar">Exportar e importar</h2><p class="small" style="margin-top:0" data-va="Guarda tota la configuració (teles, suports, paret, planta, llum i edificis) per a portar-la a un altre dispositiu o tindre&#39;n una còpia.">Guarda toda la configuración (teles, soportes, pared, planta, luz y edificios) para llevarla a otro dispositivo o tener una copia.</p>
 <label class="sw" style="margin-bottom:8px"><input type="checkbox" id="expImg"> <span data-va="Incloure el mapa de fons (ocupa molt més)">Incluir el mapa de fondo (ocupa mucho más)</span></label>
 <div class="row" style="margin-top:0"><button class="btn pri" data-act="exp" id="bExp" data-va="Copiar la configuració">Copiar configuración</button><button class="btn" data-act="expShow" id="bExpShow" data-va="Mostrar el text">Mostrar texto</button></div>
@@ -169,6 +177,12 @@ input[type=range]{height:44px;padding:0;border:0;accent-color:var(--cob)}
 <p class="small" data-va="&quot;est.&quot; = estimat a partir de fotos de la botiga. Abans de trepar, cargola els braços a la tele real i comprova la distància D. Les mesures es guarden en este navegador.">"est." = estimado a partir de fotos de la tienda. Antes de taladrar, atornilla los brazos a la tele real y comprueba la distancia D. Las medidas se guardan en este navegador.</p>
 </div>
 </div>
+<dialog id="wpDlg" aria-labelledby="wpH"><div class="wph"><h2 id="wpH" data-va="Plànol de la paret per a la botiga">Plano de la pared para la tienda</h2><button class="btn x" id="wpX" aria-label="Cerrar" data-va-al="Tancar">×</button></div>
+<label class="f" style="display:block;margin-top:12px"><span data-va="Notes per a la botiga (opcional)">Notas para la tienda (opcional)</span><textarea id="wpNote" rows="2" maxlength="300" placeholder="Ej.: pared de pladur; la tele pesa 21,5 kg y es VESA 300 × 300" data-va-ph="Ex.: paret de pladur; la tele pesa 21,5 kg i és VESA 300 × 300"></textarea></label>
+<div class="wpv" id="wpView"></div>
+<div class="row"><button class="btn pri" id="wpShare" data-va="Compartir la imatge">Compartir imagen</button><button class="btn" id="wpPng" data-va="Descarregar la imatge (PNG)">Descargar imagen (PNG)</button><button class="btn" id="wpPrint" data-va="Imprimir o guardar en PDF">Imprimir o guardar en PDF</button></div>
+<p class="small" id="wpMsg" role="status"></p></dialog>
+<div id="wpPrintBox"></div>
 <script>
 {
 const CAT=[
@@ -602,6 +616,86 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b||
 if(k==='add'){const m=CATM.find(m=>m.id===G.pick.id);if(m)addModel(m)}else if(k==='ic')icSearch();else if(k==='icadd'&&G.ic.r){addModel(G.ic.r);G.ic.r=null;G.ic.msg='';pickDraw()}});
 panel.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('pkd'))G.ic.open=e.target.open},true);
 
+// ---- Plano de la pared para la tienda (sin tele ni soporte) ----
+function wpSheet(){const wl=S.wall,c=calc(),va=LANG==='va',FF="Inter,'Helvetica Neue',Arial,sans-serif",INK='#17171f',COB='#1240e0',MU='#5a6072',LN='#c9cfe3';
+const tw=(t,s)=>String(t).length*s*.56,fl=(v,x)=>c.tilt?c.fl(v,x):v;
+const E=S.obs.map(o=>({name:o.name,t:o.t,x0:o.x-o.w/2,x1:o.x+o.w/2,y0:o.y-o.h/2,y1:o.y+o.h/2,w:o.w,h:o.h,cx:o.x}));
+if(S.furn.show)E.push({name:tt('Mueble','Moble'),t:'furn',x0:S.furn.x-S.furn.w/2,x1:S.furn.x+S.furn.w/2,y0:0,y1:S.furn.h,w:S.furn.w,h:S.furn.h,cx:S.furn.x});
+E.forEach((e,i)=>{e.n=i+1;e.r0=e.t==='furn'?0:fl(e.y0,e.cx);e.r1=e.t==='furn'?e.y1:fl(e.y1,e.cx)});
+const W=1800,L=170,R=250,DW=W-L-R,sc=Math.min(DW/wl.w,900/wl.h),ox=L+(DW-wl.w*sc)/2;
+const note=String(S.ui.wpNote||'').trim(),nl=[];if(note){const words=note.replace(/\s+/g,' ').split(' ');let ln='';for(const w of words){if(tw(ln+' '+w,22)>W-180&&ln){nl.push(ln);ln=w}else ln=ln?ln+' '+w:w}if(ln)nl.push(ln);nl.splice(4)}
+let y=150;const yT=y;y+=44;const ySub=y;y+=8;const yNote=y+34;y+=nl.length?14+nl.length*32:0;
+const axY=y+150,top=axY+34,bot=top+wl.h*sc,X=x=>ox+x*sc,Y=v=>bot-v*sc;
+const T=(x,yy,s,t,o='')=>`<text x="${x.toFixed(1)}" y="${yy.toFixed(1)}" font-size="${s}" ${o}>${esc(t)}</text>`;
+const today2=new Date().toLocaleDateString(va?'ca-ES':'es-ES',{day:'numeric',month:'long',year:'numeric'});
+let h=`<rect width="${W}" height="HH" fill="#fff"/><rect width="${W}" height="96" fill="${COB}"/>`+
+`<rect x="60" y="26" width="${tw(tt('La tele donde toca','La tele on toca'),26)+40}" height="44" rx="10" fill="#fff"/>`+T(80,57,26,tt('La tele donde toca','La tele on toca'),`font-weight="700" fill="${COB}"`)+
+T(tw(tt('La tele donde toca','La tele on toca'),26)+124,57,21,tt('Cuidado con los agujeros','Cuidao amb els forats'),'font-style="italic" fill="#fff"')+T(W-60,57,21,today2,'text-anchor="end" fill="#fff"')+
+T(60,yT,42,tt('Plano de la pared','Plànol de la paret'),`font-weight="700" fill="${INK}"`)+
+T(60,ySub,22,tt(`Pared de ${f(wl.w)} × ${f(wl.h)} cm · medidas en cm · alturas desde el suelo · sin la tele ni el soporte`,`Paret de ${f(wl.w)} × ${f(wl.h)} cm · mesures en cm · altures des del terra · sense la tele ni el suport`),`fill="${MU}"`)+
+nl.map((l,i)=>T(60,yNote+i*32,22,(i?'':tt('Notas: ','Notes: '))+l,`fill="${INK}"`)).join('');
+// cuadrícula, pared y suelo
+h+=`<rect x="${X(0)}" y="${top}" width="${wl.w*sc}" height="${wl.h*sc}" fill="#fbfbfd"/>`;
+for(let x=50;x<wl.w;x+=50)h+=`<line x1="${X(x)}" x2="${X(x)}" y1="${top}" y2="${bot}" stroke="#eef0f7"/>`;
+for(let v=50;v<wl.h;v+=50)h+=`<line x1="${X(0)}" x2="${X(wl.w)}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef0f7"/>`;
+h+=`<rect x="${X(0)}" y="${top}" width="${wl.w*sc}" height="${wl.h*sc}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
+h+=`<defs><pattern id="wpHatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="14" stroke="${MU}" stroke-width="2"/></pattern></defs><rect x="${X(0)-12}" y="${bot}" width="${wl.w*sc+24}" height="16" fill="url(#wpHatch)"/><line x1="${X(0)-12}" x2="${X(wl.w)+12}" y1="${bot}" y2="${bot}" stroke="${INK}" stroke-width="4"/>`;
+// líneas de referencia (debajo de los elementos)
+const ext=`stroke="#9aa3c0" stroke-width="1.3" stroke-dasharray="5 5"`;
+const xv=new Map();for(const e of E)for(const x of [e.x0,e.x1]){if(x<=0.05||x>=wl.w-.05)continue;const k=Math.round(x*10)/10,yy=Y(e.y1);xv.set(k,Math.min(xv.get(k)??1e9,yy))}
+const yv=new Map();for(const e of E)for(const [v,r] of [[e.y0,e.r0],[e.y1,e.r1]]){if(v<=0.05)continue;const k=Math.round(r*10)/10,xx=X(e.x1);if(!yv.has(k)||yv.get(k).x<xx)yv.set(k,{v,x:xx})}
+for(const [x,yy] of xv)h+=`<line x1="${X(x)}" x2="${X(x)}" y1="${axY}" y2="${yy}" ${ext}/>`;
+for(const [,o] of yv)h+=`<line x1="${o.x}" x2="${X(wl.w)+26}" y1="${Y(o.v)}" y2="${Y(o.v)}" ${ext}/>`;
+// elementos (el mueble primero: lo que queda detrás se sigue viendo)
+for(const e of [...E].sort((p,q)=>(q.t==='furn')-(p.t==='furn'))){const rx=X(e.x0),ry=Y(e.y1),rw=e.w*sc,rh=e.h*sc;
+if(e.t==='furn'){h+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="3" fill="#ece4d6" stroke="${INK}" stroke-width="2"/>`;continue}
+h+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+if(e.t==='hole')h+=`<circle cx="${X(e.cx)}" cy="${Y((e.y0+e.y1)/2)}" r="${Math.min(e.w,e.h)*.32*sc}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+else if(e.t==='plug'){const n=Math.max(1,Math.round(e.w/8));for(let j=0;j<n;j++)h+=`<circle cx="${X(e.x0+e.w*(j+.5)/n)}" cy="${Y((e.y0+e.y1)/2)}" r="${Math.min(e.h*.3,e.w/n*.3)*sc}" fill="none" stroke="${INK}" stroke-width="1.6"/>`}}
+// números
+const B=[];for(const e of E){const rx=X(e.x0),ry=Y(e.y1),rw=e.w*sc,rh=e.h*sc;let bx,by;
+if(e.t==='furn'){const lab=`${e.name} · ${f(e.w)} × ${f(e.h)}`,lw=tw(lab,22)+40,obs=E.filter(o=>o.t!=='furn').map(o=>[X(o.x0)-8,Y(o.y1)-8,X(o.x1)+8,Y(o.y0)+8]),free=(x0,y0,x1,y1)=>!obs.some(r=>x0<r[2]&&x1>r[0]&&y0<r[3]&&y1>r[1]);let pos=null;
+if(lw+30<rw&&rh>=40)for(const cy of [ry+rh/2,ry+rh-26,ry+26])for(const cx of [X(e.cx),rx+lw/2+16,rx+rw-lw/2-16]){if(!pos&&free(cx-lw/2,cy-20,cx+lw/2,cy+20))pos=[cx,cy]}
+if(pos){bx=pos[0]-lw/2+17;by=pos[1];h+=T(bx+28,by+8,22,lab,`font-weight="600" fill="${INK}"`)}else{bx=rx+24;by=ry-24;if(free(bx-20,by-20,bx+20,by+20)&&rh>=40)by=ry+rh/2}}
+else if(rw>=40&&rh>=40){bx=X(e.cx);by=Y((e.y0+e.y1)/2)}else{bx=X(e.cx);by=ry-24}
+let g=0;while(B.some(b=>Math.hypot(b[0]-bx,b[1]-by)<38)&&g++<8)by-=38;B.push([bx,by]);
+h+=`<circle cx="${bx}" cy="${by}" r="17" fill="${COB}" stroke="#fff" stroke-width="2.5"/>`+T(bx,by+7,20,String(e.n),'text-anchor="middle" font-weight="700" fill="#fff"')}
+// eje superior: distancias desde la pared izquierda
+const spread=(a,gap,lo,hi)=>{a.sort((p,q)=>p.d-q.d);a.forEach((p,i)=>p.p=Math.max(p.d,lo,i?a[i-1].p+gap:-1e9));for(let i=a.length-1;i>=0;i--)a[i].p=Math.min(a[i].p,i<a.length-1?a[i+1].p-gap:hi);return a};
+h+=`<line x1="${X(0)}" x2="${X(wl.w)}" y1="${axY}" y2="${axY}" stroke="${INK}" stroke-width="1.5"/>`+T(X(0),axY-118,19,tt('Desde la pared izquierda','Des de la paret esquerra'),`fill="${MU}"`);
+const xs=spread([...xv.keys()].map(x=>({x,d:X(x)})),26,X(0)+16,X(wl.w)-16);
+for(const p of xs){const lx=p.p,ly=axY-26;h+=`<line x1="${X(p.x)}" x2="${X(p.x)}" y1="${axY-7}" y2="${axY+7}" stroke="${INK}" stroke-width="1.8"/><polyline points="${X(p.x)},${axY-7} ${X(p.x)},${axY-12} ${lx},${ly+2}" fill="none" stroke="${INK}" stroke-width="1"/>`+T(lx+7,ly-4,21,f(p.x),`transform="rotate(-90 ${lx+7} ${ly-4})" font-weight="600" fill="${INK}"`)}
+h+=`<line x1="${X(0)}" x2="${X(0)}" y1="${axY-7}" y2="${axY+7}" stroke="${INK}" stroke-width="1.8"/><line x1="${X(wl.w)}" x2="${X(wl.w)}" y1="${axY-7}" y2="${axY+7}" stroke="${INK}" stroke-width="1.8"/>`;
+// eje derecho: alturas desde el suelo
+const ax=X(wl.w)+26;h+=`<line x1="${ax}" x2="${ax}" y1="${top}" y2="${bot}" stroke="${INK}" stroke-width="1.5"/>`;
+const ys=spread([...yv.entries()].map(([r,o])=>({r,v:o.v,d:r*sc-bot})),26,-bot+28,-top+8);
+for(const p of ys){const yy=Y(p.v),ly=-p.p;h+=`<line x1="${ax-7}" x2="${ax+7}" y1="${yy}" y2="${yy}" stroke="${INK}" stroke-width="1.8"/><polyline points="${ax+7},${yy} ${ax+14},${yy} ${ax+28},${ly}" fill="none" stroke="${INK}" stroke-width="1"/>`+T(ax+34,ly+7,21,f(p.r),`font-weight="600" fill="${INK}"`)}
+h+=T(ax+34,bot+6,19,tt('0 suelo','0 terra'),`fill="${MU}"`);
+// cotas generales
+const dimL=L-70;h+=`<line x1="${dimL}" x2="${dimL}" y1="${top}" y2="${bot}" stroke="${INK}" stroke-width="1.5"/><line x1="${dimL-9}" x2="${dimL+9}" y1="${top}" y2="${top}" stroke="${INK}" stroke-width="2"/><line x1="${dimL-9}" x2="${dimL+9}" y1="${bot}" y2="${bot}" stroke="${INK}" stroke-width="2"/><line x1="${dimL+9}" x2="${X(0)-4}" y1="${top}" y2="${top}" ${ext}/>`+T(dimL-12,(top+bot)/2,24,tt(`Alto ${f(wl.h)} cm`,`Alt ${f(wl.h)} cm`),`text-anchor="middle" font-weight="700" fill="${INK}" transform="rotate(-90 ${dimL-12} ${(top+bot)/2})"`);
+const dimB=bot+62;h+=`<line x1="${X(0)}" x2="${X(wl.w)}" y1="${dimB}" y2="${dimB}" stroke="${INK}" stroke-width="1.5"/><line x1="${X(0)}" x2="${X(0)}" y1="${dimB-9}" y2="${dimB+9}" stroke="${INK}" stroke-width="2"/><line x1="${X(wl.w)}" x2="${X(wl.w)}" y1="${dimB-9}" y2="${dimB+9}" stroke="${INK}" stroke-width="2"/>`+`<rect x="${X(wl.w/2)-130}" y="${dimB-18}" width="260" height="36" fill="#fff"/>`+T(X(wl.w/2),dimB+8,24,tt(`Ancho ${f(wl.w)} cm`,`Ample ${f(wl.w)} cm`),`text-anchor="middle" font-weight="700" fill="${INK}"`);
+// tabla
+let ty=dimB+80;const cols=[[60,'Nº'],[130,tt('Elemento','Element')],[520,tt('Ancho × alto','Ample × alt')],[790,tt('Desde la pared izq.','Des de la paret esq.')],[1110,tt('Hasta la pared der.','Fins a la paret dta.')],[1430,tt('Altura desde el suelo','Altura des del terra')]];
+h+=`<rect x="40" y="${ty-34}" width="${W-80}" height="48" rx="6" fill="#eef2ff"/>`+cols.map(([x,t])=>T(x,ty-2,20,t,`font-weight="700" fill="${COB}"`)).join('');ty+=14;
+for(const e of E){ty+=46;h+=`<line x1="40" x2="${W-40}" y1="${ty-32}" y2="${ty-32}" stroke="${LN}"/><circle cx="74" cy="${ty-9}" r="15" fill="${COB}"/>`+T(74,ty-3,18,String(e.n),'text-anchor="middle" font-weight="700" fill="#fff"')+T(130,ty,22,fitTxt(e.name,30),`font-weight="600" fill="${INK}"`)+T(520,ty,22,`${f(e.w)} × ${f(e.h)}`,`fill="${INK}"`)+T(790,ty,22,tt(`de ${f(e.x0)} a ${f(e.x1)}`,`de ${f(e.x0)} a ${f(e.x1)}`),`fill="${INK}"`)+T(1110,ty,22,tt(`${f(wl.w-e.x1)} (borde der.)`,`${f(wl.w-e.x1)} (vora dta.)`),`fill="${INK}"`)+T(1430,ty,22,e.t==='furn'?tt(`hasta ${f(e.r1)}`,`fins a ${f(e.r1)}`):tt(`de ${f(e.r0)} a ${f(e.r1)}`,`de ${f(e.r0)} a ${f(e.r1)}`),`fill="${INK}"`)}
+if(!E.length){ty+=46;h+=T(130,ty,22,tt('No hay enchufes, obstáculos ni mueble en la pared.','No hi ha endolls, obstacles ni moble en la paret.'),`fill="${MU}"`)}
+ty+=60;const foot=[tt('Todas las medidas en centímetros. Plano sin la tele ni el soporte: solo la pared y lo que hay en ella.','Totes les mesures en centímetres. Plànol sense la tele ni el suport: només la paret i el que hi ha.')];
+if(c.tilt)foot.push(tt(`Suelo inclinado ${fd(c.deg)}° (baja hacia la ${c.s>0?'derecha':'izquierda'}): las alturas están medidas desde el suelo justo debajo de cada elemento.`,`Terra inclinat ${fd(c.deg)}° (baixa cap a la ${c.s>0?'dreta':'esquerra'}): les altures estan mesurades des del terra just davall de cada element.`));
+h+=foot.map((t,i)=>T(60,ty+i*30,20,t,`fill="${MU}"`)).join('');ty+=(foot.length-1)*30+50;
+h+=`<line x1="60" x2="${W-60}" y1="${ty-24}" y2="${ty-24}" stroke="${LN}"/>`+T(60,ty+6,20,tt('La tele donde toca · app.lateledondetoca.com','La tele on toca · app.lateledondetoca.com'),`font-weight="600" fill="${COB}"`)+T(W-60,ty+6,20,'by Héctor',`text-anchor="end" font-style="italic" fill="${MU}"`);
+const H=Math.ceil(ty+40);h=h.replace('height="HH"',`height="${H}"`);
+return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FF}" role="img" aria-label="${esc(tt('Plano de la pared con medidas','Plànol de la paret amb mesures'))}">${h}</svg>`}}
+function wpName(ext){return`${tt('plano-pared','planol-paret')}-${today()}.${ext}`}
+function wpRender(){const s=wpSheet();G.wp=s;$('wpView').innerHTML=s.svg;return s}
+function wpPng(){const s=G.wp||wpSheet();return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const k=1.5,cv=document.createElement('canvas');cv.width=Math.round(s.W*k);cv.height=Math.round(s.H*k);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);cv.toBlob(b=>b?ok(b):ko(new Error('png')),'image/png')};im.onerror=()=>ko(new Error('img'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.svg)})}
+function wpMsg(t){$('wpMsg').textContent=t}
+function wpOpen(){const d=$('wpDlg');$('wpNote').value=S.ui.wpNote||'';wpRender();wpMsg('');const can=!!(navigator.canShare&&window.File&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]}));$('wpShare').hidden=!can;$('wpPng').classList.toggle('pri',!can);if(d.showModal)d.showModal();else d.setAttribute('open','');$('wpView').scrollTop=0}
+$('bWPlan').addEventListener('click',wpOpen);
+$('wpX').addEventListener('click',()=>{const d=$('wpDlg');if(d.close)d.close();else d.removeAttribute('open')});
+$('wpNote').addEventListener('input',e=>{S.ui.wpNote=e.target.value.slice(0,300);save();clearTimeout(G.wpT);G.wpT=setTimeout(wpRender,250)});
+$('wpPng').addEventListener('click',async()=>{wpRender();try{const b=await wpPng(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=wpName('png');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);wpMsg(tt('Imagen descargada.','Imatge descarregada.'))}catch(e){wpMsg(tt('No se pudo crear la imagen. Prueba con «Imprimir o guardar PDF».','No s\'ha pogut crear la imatge. Prova amb «Imprimir o guardar PDF».'))}});
+$('wpShare').addEventListener('click',async()=>{wpRender();try{const b=await wpPng(),fi=new File([b],wpName('png'),{type:'image/png'});await navigator.share({files:[fi],title:tt('Plano de la pared','Plànol de la paret')});wpMsg('')}catch(e){if(e&&e.name==='AbortError')return;wpMsg(tt('No se pudo compartir. Prueba a descargar la imagen.','No s\'ha pogut compartir. Prova a descarregar la imatge.'))}});
+$('wpPrint').addEventListener('click',()=>{const s=wpRender(),p=$('wpPrintBox');p.innerHTML=s.svg;document.body.classList.add('pw');const done=()=>{document.body.classList.remove('pw');p.innerHTML='';window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);window.print()});
 applyLang();
 const ro=new ResizeObserver(draw);ro.observe(svg);
 forms();
