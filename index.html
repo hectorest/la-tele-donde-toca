@@ -225,7 +225,8 @@ mounts:[
 {name:'ISY ITV-1300 (MediaMarkt)',pw:86,ph:20,rail:4,ew:2.5,cw:0,arm:63,above:21.5,mg:1,vhMin:20,vhMax:60,vwMin:20,vwMax:80,depth:2.05,kg:110,est:true},
 {name:'Iggual fijo 43-90" 80 kg (PcComponentes)',pw:88.5,ph:22.5,rail:4,ew:18,cw:0,arm:42.5,above:10.3,mg:1,vhMin:5,vhMax:40.2,vwMin:5,vwMax:85.4,depth:3,kg:80,est:false},
 {name:'OMB OM06129 (PcComponentes)',pw:85,ph:20,rail:4,ew:2.5,cw:0,arm:46,above:13,mg:1,vhMin:20,vhMax:40,vwMin:20,vwMax:80,depth:3.5,kg:60,est:true},
-{name:"Vogel's TVM 3605",pw:66,ph:22,rail:4,ew:2.5,cw:0,arm:46,above:12,mg:1,vhMin:10,vhMax:40,vwMin:10,vwMax:60,depth:2.2,kg:75,est:true}],mi:0,
+{name:"Vogel's TVM 3605",pw:66,ph:22,rail:4,ew:2.5,cw:0,arm:46,above:12,mg:1,vhMin:10,vhMax:40,vwMin:10,vwMax:60,depth:2.2,kg:75,est:true},
+{name:'Genium GSPF75 (Mi Electro)',pw:43.5,ph:10,rail:3.3,ew:1,cw:7.2,arm:42,above:15.4,mg:1,hm:1.3,vhMin:5,vhMax:40,vwMin:5,vwMax:40.9,depth:2.7,kg:45,est:false}],mi:0,
 obs:[{name:'Paso de cables',t:'hole',x:115,y:108,w:15,h:15},{name:'Enchufes',t:'plug',x:205,y:109,w:24,h:8}],
 view:{eye:110,dist:3,plug:4},furn:{show:true,x:160,w:240,h:56},floor:{st:'unk',xa:30,ha:100,xb:450,hb:100,src:'tape',deg:0},plan:{ref:300,eye:40,cw:150,cd:150,ml:150,md:80,sofa:{dx:0,dy:0},mesa:{dx:0,dy:0},kp:[{dx:0,dy:0},{dx:0,dy:0}]},ui:{view:'wall'},site:{segs:[],defH:1000,img:null,ia:1,iw:10000,ix:0,iy:0,ir:0,io:.5},light:{az:306,lat:38.5936,lon:-0.674,date:'',hour:16,winH:220,sill:0,curtain:0,floor:500,od:3000,oh:1000,ld:0,lh:0,rd:0,rh:0}};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -241,6 +242,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.models){S=JSON.parse(JSON.stringify(DEF));fresh=true}
 if(!S.mounts){S.mounts=JSON.parse(JSON.stringify(DEF.mounts));if(S.k)S.mounts[0]=Object.assign({},DEF.mounts[0],S.k,{name:DEF.mounts[0].name});S.mi=0}
 if(!S.mounts.some(m=>/Iggual/.test(m.name)))S.mounts.splice(1,0,JSON.parse(JSON.stringify(DEF.mounts[1])));
+if(!(S.kv>=1)){if(!S.mounts.some(m=>/GSPF75/.test(m.name)))S.mounts.push(JSON.parse(JSON.stringify(DEF.mounts.find(m=>/GSPF75/.test(m.name)))));S.kv=1}
 if(S&&S.models&&!S.site)S.site=JSON.parse(JSON.stringify(DEF.site));if(S&&S.site){try{const im=localStorage.getItem(KEY+'i');if(im)S.site.img=im}catch(e){}}G.savedImg=S&&S.site?S.site.img:null;
 if(!S.light)S.light=JSON.parse(JSON.stringify(DEF.light));if(S.light.ld===undefined)Object.assign(S.light,{ld:0,lh:0,rd:0,rh:0});if(S.light.floor===undefined)Object.assign(S.light,{floor:500,od:3000,oh:1000});if(!S.lv){Object.assign(S.light,{lat:38.5936,lon:-0.674});S.lv=1}if(S.lv<2){S.light.az=306;S.lv=2}if(!S.light.date)S.light.date=today();
 if(!S.plan)S.plan=JSON.parse(JSON.stringify(DEF.plan));if(!S.plan.kp)S.plan.kp=[{dx:0,dy:0},{dx:0,dy:0}];if(S.plan.cw===undefined)Object.assign(S.plan,{cw:150,cd:150,ml:150,md:80});if(!S.ui)S.ui={view:'wall'};
@@ -260,7 +262,7 @@ c.vB=t.b+M.vb;c.vT=c.vB+M.vh;c.below=k.arm-k.above-k.ph;
 c.pbMin=c.vT-k.ph-k.above+k.mg;c.pbMax=c.vB+c.below-k.mg;
 c.pb=p.b;c.pt=p.b+k.ph;c.pL=p.x-k.pw/2;c.pR=p.x+k.pw/2;c.D=c.pt-c.tvB;
 c.armsOK=c.pb>=c.pbMin-1e-6&&c.pb<=c.pbMax+1e-6;
-c.dxMax=k.pw/2-2-M.vw/2;c.hOK=Math.abs(p.x-t.x)<=c.dxMax+1e-6;
+c.dxMax=k.pw/2-(k.hm>=0?k.hm:2)-M.vw/2;c.hOK=Math.abs(p.x-t.x)<=c.dxMax+1e-6;
 c.vhOK=M.vh>=k.vhMin&&M.vh<=k.vhMax;c.vwOK=M.vw>=k.vwMin&&M.vw<=k.vwMax;
 c.solids=solids(c.pb,p.x);
 c.arms=[t.x-M.vw/2,t.x+M.vw/2].map(ax=>({x0:ax-1.45,x1:ax+1.45,y0:c.pb-c.below,y1:c.pt+k.above}));
